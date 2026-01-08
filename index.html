@@ -1,0 +1,147 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English to go — Grammar Quiz</title>
+    <style>
+        :root {
+            --primary: #5d5fef;
+            --success: #27ae60;
+            --error: #eb5757;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .school-header { background: var(--primary); color: white; padding: 20px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .school-header h2 { margin: 0; letter-spacing: 2px; font-size: 28px; text-transform: uppercase; }
+
+        .main-content { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .quiz-card { background: var(--card); padding: 35px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); max-width: 600px; width: 100%; }
+        
+        .progress-info { font-size: 14px; color: #64748b; margin-bottom: 10px; font-weight: bold; }
+        .question { font-size: 20px; font-weight: 600; margin-bottom: 25px; line-height: 1.5; }
+        
+        .options { display: grid; gap: 12px; }
+        .option, .action-btn { width: 100%; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; border: 2px solid #e2e8f0; text-align: left; background: #fff; color: var(--text); outline: none; box-sizing: border-box; }
+        
+        .option:hover:not(:disabled) { border-color: var(--primary); background: #f1f5f9; }
+        .option.correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .option.wrong { background: var(--error) !important; color: white; border-color: var(--error); }
+        
+        .hint-box { margin-top: 20px; padding: 15px; border-radius: 10px; background: #f1f5f9; border-left: 4px solid var(--primary); font-size: 14px; display: none; }
+        
+        /* Стили для кнопок действий (Далее, ТГ, Заново) */
+        .action-btn { margin-top: 15px; border: none; text-align: center; display: block; text-decoration: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #3b3da1; }
+        .btn-primary:disabled { opacity: 0.3; }
+        
+        .btn-tg { background: #0088cc; color: white; }
+        .btn-tg:hover { background: #0077b5; }
+        
+        .btn-reset { background: #e2e8f0; color: #475569; }
+        .btn-reset:hover { background: #cbd5e1; }
+
+        .teacher-footer { padding: 20px; text-align: center; color: #64748b; font-style: italic; border-top: 1px solid #e2e8f0; background: #fff; }
+        .result-screen { text-align: center; }
+        .score-circle { font-size: 50px; color: var(--primary); font-weight: bold; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+    <header class="school-header"><h2>English to go</h2></header>
+
+    <main class="main-content">
+        <div class="quiz-card" id="quiz-container">
+            <div id="quiz-body">
+                <div class="progress-info" id="progress">Загрузка...</div>
+                <div class="question" id="q-text">...</div>
+                <div class="options" id="opt-container"></div>
+                <div class="hint-box" id="hint-box"></div>
+                <button id="next-btn" class="action-btn btn-primary" onclick="handleNext()" disabled>Далее</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="teacher-footer">Преподаватель: Anna Popova</footer>
+
+<script>
+    const data = [
+        { q: "Выберите правильный порядок слов:", options: ["Yesterday I bought a new book.", "Bought I a book yesterday.", "I at the shop bought a book."], correct: "Yesterday I bought a new book.", hint: "Подлежащее (I) + Сказуемое (bought) + Дополнение." },
+        { q: "Где стоит 'always' с глаголом 'to be'?", options: ["He always is late.", "He is always late.", "Always he is late."], correct: "He is always late.", hint: "Наречия частотности ставятся ПОСЛЕ глагола 'to be'." },
+        { q: "Специальный вопрос (Past Simple):", options: ["Where did you go?", "Where you went?", "Where you did go?"], correct: "Where did you go?", hint: "Формула: WH + did + subject + verb." },
+        { q: "Порядок прилагательных:", options: ["Beautiful Italian leather bag", "Leather Italian beautiful bag", "Italian beautiful leather bag"], correct: "Beautiful Italian leather bag", hint: "Мнение -> Происхождение -> Материал." },
+        { q: "Вопрос к подлежащему:", options: ["Who did break the window?", "Who broke the window?", "Who did broke the window?"], correct: "Who broke the window?", hint: "Did не используется в вопросах к подлежащему." },
+        { q: "Косвенный вопрос:", options: ["Do you know where the library is?", "Do you know where is the library?", "Do you know where did the library be?"], correct: "Do you know where the library is?", hint: "Порядок слов как в утверждении." },
+        { q: "Наречие 'well':", options: ["She well plays the piano.", "She plays well the piano.", "She plays the piano well."], correct: "She plays the piano well.", hint: "Manner adverbs ставятся в конец." },
+        { q: "Отрицание в Present Perfect:", options: ["I have not finished yet.", "I not have finished yet.", "I have finished not yet."], correct: "I have not finished yet.", hint: "Not после 'have'." },
+        { q: "Вопрос с предлогом:", options: ["What are you listening to?", "To what you are listening?", "What you listening to?"], correct: "What are you listening to?", hint: "Предлоги в вопросах уходят в конец." },
+        { q: "Модальный глагол (отрицание):", options: ["You must not forget.", "You not must forget.", "You must forget not."], correct: "You must not forget.", hint: "Not сразу после модального глагола." },
+        { q: "МРТ (Manner, Place, Time):", options: ["She worked hard in the garden all day.", "She worked all day in the garden hard.", "She worked in the garden hard all day."], correct: "She worked hard in the garden all day.", hint: "Как? -> Где? -> Когда?" },
+        { q: "Конструкция 'There is/are':", options: ["There are some books.", "There is some books.", "Some books there are."], correct: "There are some books.", hint: "'Are' для множественного числа." },
+        { q: "Придаточное времени:", options: ["I will tell him when he arrives.", "I will tell him when he will arrive.", "I tell him when he arrives."], correct: "I will tell him when he arrives.", hint: "После 'when' — Present Simple." },
+        { q: "Complex Object:", options: ["I want you to help me.", "I want that you help me.", "I want you help me."], correct: "I want you to help me.", hint: "want + person + TO do." },
+        { q: "Наречие 'still':", options: ["I am still waiting.", "I still am waiting.", "I am waiting still."], correct: "I am still waiting.", hint: "Still после глагола be." },
+        { q: "Восклицание:", options: ["What a beautiful day it is!", "What a beautiful day is it!", "How a beautiful day it is!"], correct: "What a beautiful day it is!", hint: "Прямой порядок: it is!" },
+        { q: "Наречие 'enough':", options: ["He is old enough.", "He is enough old.", "He old enough is."], correct: "He is old enough.", hint: "Adjective + Enough." },
+        { q: "Neither... nor:", options: ["Neither my brother nor I like milk.", "Neither my brother or I like milk.", "Neither my brother and I like milk."], correct: "Neither my brother nor I like milk.", hint: "Связка Neither... nor." },
+        { q: "Глагол 'stop':", options: ["It stopped raining.", "It stopped to rain.", "It stop raining."], correct: "It stopped raining.", hint: "Stop + -ing = прекратить процесс." },
+        { q: "Инверсия (No sooner):", options: ["No sooner had I arrived than...", "No sooner I had arrived than...", "No sooner did I arrived than..."], correct: "No sooner had I arrived than...", hint: "В начале фразы нужен порядок как в вопросе." },
+        { q: "Сравнение:", options: ["The more you practice, the better you play.", "More you practice, better you play.", "The more you practice, you play better."], correct: "The more you practice, the better you play.", hint: "The more..., the better..." },
+        { q: "Наречие 'only':", options: ["I have only five dollars.", "I only have five dollars.", "Only I have five dollars."], correct: "I have only five dollars.", hint: "Only перед уточняемым словом." },
+        { q: "Passive Voice:", options: ["The window was broken by the wind.", "The window broken was by the wind.", "The window was by the wind broken."], correct: "The window was broken by the wind.", hint: "be + V3 + by..." },
+        { q: "Место 'well':", options: ["He speaks English well.", "He speaks well English.", "He well speaks English."], correct: "He speaks English well.", hint: "В конце предложения." },
+        { q: "Связка 'but':", options: ["It was cold, but we went out.", "It was cold, so we went out.", "It was cold, because we went out."], correct: "It was cold, but we went out.", hint: "But — для контраста." }
+    ];
+
+    let questions = data.sort(() => Math.random() - 0.5);
+    let cur = 0, score = 0;
+
+    function loadQ() {
+        const q = questions[cur];
+        const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+        document.getElementById('progress').innerText = `Вопрос ${cur + 1} / ${questions.length}`;
+        document.getElementById('q-text').innerText = q.q;
+        const container = document.getElementById('opt-container');
+        container.innerHTML = '';
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('next-btn').disabled = true;
+
+        shuffled.forEach(txt => {
+            const b = document.createElement('button');
+            b.className = 'option';
+            b.innerText = txt;
+            b.onclick = () => {
+                const btns = document.querySelectorAll('.option');
+                btns.forEach(btn => btn.disabled = true);
+                if(txt === q.correct) { b.classList.add('correct'); score++; }
+                else { b.classList.add('wrong'); btns.forEach(btn => { if(btn.innerText === q.correct) btn.classList.add('correct'); }); }
+                document.getElementById('hint-box').innerText = q.hint;
+                document.getElementById('hint-box').style.display = 'block';
+                document.getElementById('next-btn').disabled = false;
+            };
+            container.appendChild(b);
+        });
+    }
+
+    function handleNext() {
+        cur++;
+        if(cur < questions.length) loadQ();
+        else {
+            const msg = encodeURIComponent(`Здравствуйте, Анна! Мой результат в тесте English to go: ${score} из ${questions.length}.`);
+            document.getElementById('quiz-body').innerHTML = `
+                <div class="result-screen">
+                    <h2>Тест завершен!</h2>
+                    <div class="score-circle">${score} / ${questions.length}</div>
+                    <a href="https://t.me/anna_popova86?text=${msg}" target="_blank" class="action-btn btn-tg">Отправить в Telegram</a>
+                    <button class="action-btn btn-reset" onclick="location.reload()">Начать заново</button>
+                </div>`;
+        }
+    }
+    loadQ();
+</script>
+</body>
+</html>
